@@ -81,12 +81,17 @@ body.arrested :is(#hud,#map,#dash,#pad,#nav,#act,#ride,#work,#view,#night,#rain,
 #shop{display:none;position:fixed;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);width:min(320px,86vw);box-sizing:border-box;background:#ffc229;border:4px solid #1d2433;border-radius:16px;padding:16px;font-weight:800}
 #shop button{display:block;width:100%;margin-top:8px}#shop button:disabled{opacity:.5}
 body.arrested #shop{visibility:hidden}
+body.welcome #menu{background:linear-gradient(#1d2433cc,#1d243366 55%,#1d243322),var(--shot,none) center/cover no-repeat}
+#map{touch-action:none}#map.big{z-index:4}
+#mapx{display:none;position:fixed;z-index:5;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);transform:translateX(-50%)}
+#map.big~#mapx{display:block}body.arrested #mapx,body.welcome #mapx{visibility:hidden}
 </style>
 </head>
 <body class="welcome">
 <div id="hud"><span id="msg">Get ready</span><div id="bar"></div></div>
 <div id="pad"><button data-k="l">Left</button><button data-k="u">Go</button><button data-k="r">Right</button><button data-k="d">Brake</button><button data-k="p">Punch</button></div>
 <canvas id="map" width="520" height="520" title="Tap to enlarge" aria-label="Route map"></canvas>
+<button id="mapx">Close map</button>
 <button id="snd">Sound on</button>
 <button id="night">Night</button>
 <button id="rain">Rain</button>
@@ -96,13 +101,13 @@ body.arrested #shop{visibility:hidden}
 <div id="shop"></div>
 <div id="nav"><button id="garage">Garage (B)</button><button id="home">Go home (G)</button><button id="office">Go to work</button><button id="sleep">Sleep (Z)</button><button id="cook" style="display:none">Cook food (K)</button></div>
 <div id="night2"></div>
-<div id="act"><button data-a="j">Jump (Space)</button><button data-a="h">Punch (H)</button><button data-a="f">Fire (F)</button><button data-a="n" id="nos" style="display:none">Nitro (N)</button></div>
+<div id="act"><button data-a="j">Jump (Space)</button><button data-a="h">Punch (H)</button><button data-a="f">Fire (F)</button><button data-a="n" id="nos" style="display:none">Nitro (N)</button><button id="auto">Auto go (T)</button></div>
 <button id="ride">Get off (E)</button>
 <button id="view">Camera: Chase</button>
 <button id="more" aria-label="Menu">☰</button><div id="tools"></div><div id="ctx"></div>
 <div id="busted" role="alert"><b>You are arrested!</b><span id="why">Police are coming</span></div>
 <div id="menu"><div id="card">
-<p class="w">Welcome, Abhinav</p>
+<p class="w">Welcome, Abhinav</p><p class="w" style="float:right;margin:0;padding:2px 10px;background:#1d2433;border-radius:8px">Version 2.0</p>
 <h1 id="title">Parcel Panga: City Life</h1>
 <p class="w">Choose how you want to play. On a phone, use the on-screen buttons.</p>
 <p id="text"></p>
@@ -477,7 +482,7 @@ const mc=$('map').getContext('2d');
 function drawMap(p){
   const me=at(p.s,p.l);
   mc.setTransform(4,0,0,4,0,0);mc.clearRect(0,0,130,130);mc.save();
-  if(big){mc.translate(65,65);mc.scale(fit,fit);mc.translate(-mid.x,-mid.z)}
+  if(big){mc.translate(65+pan.x,65+pan.y);mc.scale(fit*pan.z,fit*pan.z);mc.translate(-mid.x,-mid.z)}
   else{mc.translate(65,80);mc.rotate(-me.h);mc.scale(.55,.55);mc.translate(-me.x,-me.z)}
   mc.lineCap=mc.lineJoin='round';
   const line=(a,b,c,w)=>{mc.beginPath();for(let s=a;s<=b;s+=4){const q=at(s);mc.lineTo(q.x,q.z)}mc.strokeStyle=c;mc.lineWidth=w;mc.stroke()};
@@ -496,9 +501,7 @@ function drawMap(p){
 $('night').onclick=()=>{night=!night;setNight();$('night').textContent=night?'Day':'Night';$('night').blur()};
 $('snd').onclick=()=>{muted=!muted;$('snd').textContent=muted?'Sound off':'Sound on';$('snd').blur()};
 let last=0;
-// welcome page backdrop: cruise the road in rider view
-function intro(t,dt){const p=riders[0],was=view;p.v=14;p.s+=p.v*dt;p.l=-2.8;cars.forEach(c=>c.s+=c.v*dt);view=1;draw(t);view=was}
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(open)roam(t,dt);else if(document.body.classList.contains('welcome'))intro(t,dt);else{if(running)step(dt);draw(t)}requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(open)roam(t,dt);else if(!document.body.classList.contains('welcome')){if(running)step(dt);draw(t)}requestAnimationFrame(loop)}
 $('go').onclick=()=>{setMode(false);audio();reset();for(const k in keys)keys[k]=0;$('menu').style.display='none';$('go').blur();running=true};
 function bake(root,items){
   const groups=new Map();root.updateMatrixWorld(true);
@@ -604,7 +607,21 @@ function walkers(dt,p){
     if(hi)w.arms[1].rotation.set(0,0,2.6+Math.sin(walkT*9)*.35)});
 }
 let big=false;
-$('map').onclick=()=>{big=!big;$('map').classList.toggle('big',big)};
+// touch map: tap to open, drag to move, pinch to zoom, tap a place to go there
+const pan={x:0,y:0,z:1},fingers=new Map();let dragged=false;
+function showMap(on){big=on;pan.x=pan.y=0;pan.z=1;fingers.clear();$('map').classList.toggle('big',on)}
+$('map').onpointerdown=e=>{e.preventDefault();$('map').setPointerCapture(e.pointerId);if(!fingers.size)dragged=false;else dragged=true;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY})};
+$('map').onpointermove=e=>{const f=fingers.get(e.pointerId);if(!f||!big)return;const k=130/$('map').clientWidth,o=[...fingers.values()].find(v=>v!==f);
+  if(o){const a=Math.hypot(f.x-o.x,f.y-o.y),b=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(a>10){const z=Math.max(1,Math.min(6,pan.z*b/a));pan.x*=z/pan.z;pan.y*=z/pan.z;pan.z=z}}
+  else{pan.x+=(e.clientX-f.x)*k;pan.y+=(e.clientY-f.y)*k}
+  f.x=e.clientX;f.y=e.clientY;if(Math.hypot(f.x-f.x0,f.y-f.y0)>8)dragged=true};
+$('map').onpointerup=e=>{if(!fingers.delete(e.pointerId)||fingers.size||dragged)return;
+  if(!big){showMap(true);return}
+  if(!open){showMap(false);return}
+  const r=$('map').getBoundingClientRect(),k=130/r.width,sc=fit*pan.z;
+  goTo(mid.x+((e.clientX-r.left)*k-65-pan.x)/sc,mid.z+((e.clientY-r.top)*k-65-pan.y)/sc);showMap(false)};
+$('map').onpointercancel=e=>fingers.delete(e.pointerId);
+$('mapx').onclick=()=>{showMap(false);$('mapx').blur()};
 const xs=PATH.map(q=>q.x),zs=PATH.map(q=>q.z),
   mid={x:(Math.min(...xs)+Math.max(...xs))/2,z:(Math.min(...zs)+Math.max(...zs))/2},
   fit=105/Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs));
@@ -662,7 +679,7 @@ let showing=false;
 function toggleWork(force){showing=force===undefined?!showing&&open:force;if(showing)showWork();$('profile').style.display=showing?'block':'none'}
 $('work').onclick=()=>{toggleWork();$('work').blur()};$('profile').onclick=()=>toggleWork(false);
 addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat)toggleWork()});
-function setMode(o){$('shop').style.display='none';$('sleep').style.display=$('cook').style.display='none';$('tools').classList.remove('open');jail=0;strikes=0;endBust();showCell(false);document.body.classList.remove('arrested');cops.forEach(c=>c.g.visible=o);if(wasIn){wasIn=false;setView(0)}chef='idle';if(plate)plate.visible=false;hop=vy=0;riders[0].mesh.position.y=police.mesh.position.y=0;document.querySelector('[data-k=p]').textContent=o?'Jump':'Punch';goal=null;sleeping=0;energy=100;$('night2').style.display='none';$('nav').style.display=o?'flex':'none';endChase();armed=false;health=100;police.mesh.position.copy(spot);police.mesh.rotation.set(0,-at(24).h,0);$('act').style.display=o?'flex':'none';clock=0;ride=null;victims.splice(0).forEach(v=>scene.remove(v.g));cars.forEach(c=>c.driver.visible=true);cars.forEach(c=>c.taken=false);toggleWork(false);$('work').style.display=o?'block':'none';walking=false;foot.visible=false;$('ride').textContent='Get off (E)';$('ride').style.display=o?'block':'none';open=o;beacon.visible=o;$('bar').style.display=o?'none':'';rings.forEach(g=>g.mesh.visible=!o);riders.forEach(r=>r.mesh.visible=!o||!r.i)}
+function setMode(o){setAuto(false);$('shop').style.display='none';$('sleep').style.display=$('cook').style.display='none';$('tools').classList.remove('open');jail=0;strikes=0;endBust();showCell(false);document.body.classList.remove('arrested');cops.forEach(c=>c.g.visible=o);if(wasIn){wasIn=false;setView(0)}chef='idle';if(plate)plate.visible=false;hop=vy=0;riders[0].mesh.position.y=police.mesh.position.y=0;document.querySelector('[data-k=p]').textContent=o?'Jump':'Punch';goal=null;sleeping=0;energy=100;$('night2').style.display='none';$('nav').style.display=o?'flex':'none';endChase();armed=false;health=100;police.mesh.position.copy(spot);police.mesh.rotation.set(0,-at(24).h,0);$('act').style.display=o?'flex':'none';clock=0;ride=null;victims.splice(0).forEach(v=>scene.remove(v.g));cars.forEach(c=>c.driver.visible=true);cars.forEach(c=>c.taken=false);toggleWork(false);$('work').style.display=o?'block':'none';walking=false;foot.visible=false;$('ride').textContent='Get off (E)';$('ride').style.display=o?'block':'none';open=o;beacon.visible=o;$('bar').style.display=o?'none':'';rings.forEach(g=>g.mesh.visible=!o);riders.forEach(r=>r.mesh.visible=!o||!r.i)}
 $('free').onclick=()=>{audio();reset();count=0;setMode(true);running=true;holder=null;
   const q=at(10,-2.8);Object.assign(me,{x:q.x,z:q.z,h:q.h,v:0});newJob(false);say('Ride to the green light');
   for(const k in keys)keys[k]=0;$('menu').style.display='none';$('free').blur()};
@@ -674,7 +691,8 @@ function roam(t,dt){
   else if(walking){
     me.h+=((keys.r||0)-(keys.l||0))*2.6*dt;me.v=keys.u?5:keys.d?-3:0;
     me.x+=Math.sin(me.h)*me.v*dt;me.z-=Math.cos(me.h)*me.v*dt;stride+=Math.abs(me.v)*dt*2;}
-  else{const off=p.l<-7||p.l>GAP+7,sp=ride?SPEC[ride.type]:{top:32,turn:2.1},top=((off?sp.top/2:sp.top)+(ride?0:pro.engine*5))*(boosting()?1.4:1),gas=keys.u;
+  else if(autoGo&&!(keys.l||keys.r||keys.d))autoDrive(dt,p);
+  else{if(autoGo)setAuto(false);const off=p.l<-7||p.l>GAP+7,sp=ride?SPEC[ride.type]:{top:32,turn:2.1},top=((off?sp.top/2:sp.top)+(ride?0:pro.engine*5))*(boosting()?1.4:1),gas=keys.u;
     const want=keys.d?-7:gas?top:0,pull=(keys.d&&me.v>0?28:12)*dt;
     me.v+=Math.max(-pull,Math.min(pull,want-me.v));
     p.steer+=(((keys.r||0)-(keys.l||0))-p.steer)*Math.min(1,dt*(rain?3.5:8));
@@ -706,6 +724,7 @@ function roam(t,dt){
   beacon.position.set(job.x,20,job.z);
   const b=walking||ride?park:me;m.position.set(b.x,0,b.z);m.rotation.set(0,-b.h,walking||ride?0:-p.steer*.4,'YXZ');pose(m.userData,p.stun);
   if(ride){m.userData.man.visible=false;ride.mesh.position.set(me.x,0,me.z);ride.mesh.rotation.set(0,-me.h,0,'YXZ');ride.mesh.visible=view!==1}
+  $('auto').style.display=walking?'none':'';if(walking&&autoGo)setAuto(false);
   $('ride').textContent=ride?'Get out (E)':walking?(nearCar()?'Take '+nearCar().type+' (E)':'Get on (E)'):'Get off (E)';
   if(walking){m.userData.man.visible=false;foot.position.set(me.x,0,me.z);foot.rotation.set(0,-me.h,0,'YXZ');
     foot.visible=view!==1;
@@ -724,7 +743,7 @@ function roam(t,dt){
 }
 function cityMap(){
   mc.setTransform(4,0,0,4,0,0);mc.clearRect(0,0,130,130);mc.save();
-  if(big){mc.translate(65,65);mc.scale(fit,fit);mc.translate(-mid.x,-mid.z)}
+  if(big){mc.translate(65+pan.x,65+pan.y);mc.scale(fit*pan.z,fit*pan.z);mc.translate(-mid.x,-mid.z)}
   else{mc.translate(65,65);mc.rotate(-me.h);mc.scale(.55,.55);mc.translate(-me.x,-me.z)}
   for(const [l,w] of [[0,14],[GAP,10]]){mc.beginPath();for(let s=0;s<=LAP;s+=4){const q=at(s,l);mc.lineTo(q.x,q.z)}mc.strokeStyle='#9a978c';mc.lineWidth=w;mc.stroke()}
   routeMap();
@@ -1080,7 +1099,7 @@ function life(dt,p){
   if(sleeping>0){sleeping-=dt;me.v=0;const n=$('night2');n.style.display=sleeping>0&&sleeping<3.5?'flex':'none';n.textContent=sleeping>1.5?'Sleeping… 💤':'Good morning, Abhinav!';
     if(sleeping<=0){day++;energy=100;health=100;clock=0;clocked=0;if(night){$('night').onclick();paintSky()}routeTo(OFFICE);say('Day '+day+'. Time to go to work')}}
   if(!clocked&&Math.hypot(me.x-OFFICE.x,me.z-OFFICE.z)<10){clocked=day;work.cash+=100;say('Clocked in. Daily pay +₹100');beep(520,1040,.3,'triangle',.3)}
-  if(goal&&Math.hypot(me.x-goal.x,me.z-goal.z)<15){say(goal===HOME?'Home! Press E to get off and walk in':'You reached work');goal=null}
+  if(goal&&Math.hypot(me.x-goal.x,me.z-goal.z)<15){say(goal===HOME?'Home! Press E to get off and walk in':goal.pin?'You reached your spot':'You reached work');goal=null}
   const pts=goal?routePoints(7):[];guide.forEach((m,i)=>{const q=pts[i+1];m.visible=!!q;if(q)m.position.set(q.x,.12,q.z)});
 }
 $('home').onclick=()=>{routeTo(HOME);$('home').blur()};$('office').onclick=()=>{routeTo(OFFICE);$('office').blur()};$('sleep').onclick=()=>{sleep();$('sleep').blur()};
@@ -1116,7 +1135,41 @@ $('shop').onclick=e=>{const k=e.target.dataset.buy;if(!k)return;if(k==='close'){
   if(k==='engine'){work.cash-=200*(pro.engine+1);pro.engine++}else{work.cash-=300;pro.nitro=true;$('nos').style.display=''}
   beep(520,1040,.3,'triangle',.3);save();shop()};
 $('garage').onclick=()=>{shop(true);$('garage').blur()};addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat&&open)shop(true)});
-reset();count=0;requestAnimationFrame(loop);
+// auto go: follow the road to the chosen place, or to the delivery
+let autoGo=false;
+function setAuto(on){autoGo=on;$('auto').textContent=on?'Stop auto (T)':'Auto go (T)'}
+function toggleAuto(){if(!open||walking||jail>0||caught>0||sleeping>0)return;setAuto(!autoGo);say(autoGo?'Auto go on. Steer or brake to take over':'Auto go off')}
+function autoDrive(dt,p){
+  const dest=goal||job,ts=goal?goal.s:(()=>{let best=0,bd=1e9;for(let i=0;i<LAP;i+=2){const d=(PATH[i].x-job.x)**2+(PATH[i].z-job.z)**2;if(d<bd){bd=d;best=i}}return best})();
+  const along=D(ts,p.s),far=Math.hypot(dest.x-me.x,dest.z-me.z),dir=Math.sign(along)||1;
+  const aim=Math.abs(along)<20?dest:at(p.s+dir*14,dir>0?-2.8:GAP+2.8);
+  let turn=Math.atan2(aim.x-me.x,me.z-aim.z)-me.h;turn=Math.atan2(Math.sin(turn),Math.cos(turn));
+  me.h+=Math.max(-3*dt,Math.min(3*dt,turn));
+  const fx=Math.sin(me.h),fz=-Math.cos(me.h);
+  const blocked=cars.some(c=>{if(c.taken)return false;const dx=c.mesh.position.x-me.x,dz=c.mesh.position.z-me.z,f=dx*fx+dz*fz;return f>0&&f<c.half+7&&Math.abs(dx*fz-dz*fx)<2});
+  const want=blocked||(goal&&far<14)?0:Math.abs(turn)>.8||far<18?7:22;
+  me.v+=Math.max(-30*dt,Math.min(12*dt,want-me.v));me.x+=Math.sin(me.h)*me.v*dt;me.z-=Math.cos(me.h)*me.v*dt;p.steer=0;
+  if(goal&&far<15){setAuto(false);me.v=0}
+}
+$('auto').onclick=()=>{toggleAuto();$('auto').blur()};addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)toggleAuto()});
+function goTo(x,z){
+  if(jail>0||caught>0||sleeping>0)return;
+  let s=0,bd=1e9;for(let i=0;i<LAP;i+=2){const d=(PATH[i].x-x)**2+(PATH[i].z-z)**2;if(d<bd){bd=d;s=i}}
+  const q=at(s,-2.8);goal=Math.hypot(x-HOME.x,z-HOME.z)<40?HOME:{x:q.x,z:q.z,s,pin:true};
+  if(walking)say('Follow the blue route');else{setAuto(true);say('Driving to the place you tapped')}
+}
+// welcome background: screenshots taken from the game itself
+function shots(){
+  const c=document.createElement('canvas'),g=c.getContext('2d'),list=[];
+  const snap=()=>{c.width=R.domElement.width;c.height=R.domElement.height;g.fillStyle='#8fd0e8';g.fillRect(0,0,c.width,c.height);g.drawImage(R.domElement,0,0);list.push(c.toDataURL('image/jpeg',.82))};
+  const p=riders[0];
+  view=1;p.s=60;p.l=-2.8;draw(0);snap();view=0;
+  for(const [s,place_] of [[2250,HOME],[45,STATION]]){p.s=s-25;p.l=-2.8;draw(0);const eye=at(s-16,-1);
+    cam.position.set(eye.x,9,eye.z);cam.lookAt(place_.x,2.5,place_.z);R.render(scene,cam);snap()}
+  p.s=0;let i=0;const show=()=>$('menu').style.setProperty('--shot','url('+list[i++%list.length]+')');show();
+  setInterval(()=>{if(document.body.classList.contains('welcome'))show()},4000);
+}
+reset();count=0;try{shots()}catch(e){view=0}reset();count=0;requestAnimationFrame(loop);
 </script>
 </body>
 </html>
