@@ -81,10 +81,61 @@ body.arrested :is(#hud,#map,#dash,#pad,#nav,#act,#ride,#work,#view,#night,#rain,
 #shop{display:none;position:fixed;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);width:min(320px,86vw);box-sizing:border-box;background:#ffc229;border:4px solid #1d2433;border-radius:16px;padding:16px;font-weight:800}
 #shop button{display:block;width:100%;margin-top:8px}#shop button:disabled{opacity:.5}
 body.arrested #shop{visibility:hidden}
-body.welcome #menu{background:linear-gradient(#1d2433cc,#1d243366 55%,#1d243322),var(--shot,none) center/cover no-repeat}
+body.welcome #menu{background:linear-gradient(#1d2433cc,#1d243366 55%,#1d243322),var(--shot,linear-gradient(105deg,transparent 49.6%,#f4c20d 49.6% 50.4%,transparent 50.4%) bottom/100% 45% no-repeat,linear-gradient(#8fd0e8 55%,#8aab5c 55%)) center/cover no-repeat,#8fd0e8}
 #map{touch-action:none}#map.big{z-index:4}
 #mapx{display:none;position:fixed;z-index:5;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);transform:translateX(-50%)}
 #map.big~#mapx{display:block}body.arrested #mapx,body.welcome #mapx{visibility:hidden}
+#profile,#shop{max-height:88%;overflow:auto;touch-action:pan-y}
+@media(orientation:landscape){
+ body.touch #hud{padding:6px 104px 0 310px}
+ body.touch #dash{left:calc(env(safe-area-inset-left,0px) + 68px);top:8px;width:230px;columns:2;font-size:.7rem;line-height:1.25}
+ body.touch #dash b{font-size:1rem}
+ body.touch #more{left:calc(env(safe-area-inset-left,0px) + 8px)}
+ body.touch #tools.open{left:calc(env(safe-area-inset-left,0px) + 8px);max-height:calc(100% - 145px)}
+ body.touch #map:not(.big){width:84px;height:84px;right:calc(env(safe-area-inset-right,0px) + 8px)}
+ body.touch #pad{padding:6px calc(env(safe-area-inset-right,0px) + 8px) 6px calc(env(safe-area-inset-left,0px) + 8px)}
+ body.touch #pad button{height:58px;max-width:92px}
+ body.touch #ride{bottom:72px;right:calc(env(safe-area-inset-right,0px) + 8px);padding:7px 12px}
+ body.touch #act{bottom:118px;right:calc(env(safe-area-inset-right,0px) + 8px)}
+ body.touch #act button{padding:7px 10px}
+ body.touch #ctx{bottom:72px;left:calc(env(safe-area-inset-left,0px) + 8px)}
+ body.touch.welcome #title{font-size:2.2rem}
+ body.touch.welcome #options{margin:8px 0;gap:8px}
+ body.touch.welcome #options button{padding:10px 14px;font-size:1.25rem}
+ body.touch.welcome #card p{margin:4px 0}
+}
+body.welcome #card{padding:8px 0 24px}
+body.welcome #stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+#stats div{background:#1d2433d9;border-bottom:4px solid #ffc229;border-radius:12px;padding:6px 4px;text-align:center;font-size:.85rem}
+#stats b{display:block;font-size:1.4rem;color:#ffc229}
+body.welcome #quick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+#quick button{padding:6px 14px;font-size:1rem;border:2px solid #fff6;background:#1d2433d9}
+details.w{background:#1d2433d9;border-radius:12px;padding:8px 14px}summary{cursor:pointer;font-weight:800}
+body.welcome #options button{box-shadow:0 6px 0 #1d2433;transition:transform .1s}
+body.welcome #options button:active{transform:translateY(4px);box-shadow:0 2px 0 #1d2433}
+body.welcome #menu{overflow:hidden;touch-action:none;padding:10px}
+body.welcome #card{padding:0;flex-shrink:0}
+body.welcome #card p{margin:3px 0}
+body.welcome #title{font-size:clamp(1.9rem,min(8vw,8vh),4rem)}
+body.welcome #stats{margin:8px 0}body.welcome #options{margin:8px 0 12px;gap:10px}body.welcome #quick{margin-bottom:8px}
+body.welcome #options button{padding:10px 14px;font-size:1.3rem;flex-basis:200px}
+body.welcome #card:has(details[open]) :is(#stats,#options,#quick){display:none}
+body.welcome #card{position:relative;max-width:560px}
+body.welcome #ver{position:absolute;top:0;right:0}
+body.welcome #mission{background:#1d2433d9;border-radius:12px;padding:8px 14px}
+#mission i{display:block;height:8px;margin-top:4px;border-radius:4px;background:#fff3;overflow:hidden}
+#mission i b{display:block;height:100%;background:#39ff88}
+body.welcome #card:has(details[open]) #mission{display:none}
+body.welcome #options button:first-child{background:#39ff88}
+@media(orientation:landscape){
+ body.welcome #card{display:grid;grid-template-columns:1.1fr 1fr;column-gap:20px;align-content:start;max-width:940px}
+ body.welcome #card>*{grid-column:1}
+ body.welcome #card>#options{grid-column:2;grid-row:1/span 5;display:flex;flex-direction:column;justify-content:center;margin:30px 0 0}
+ body.welcome #options button{flex:0 0 auto}
+ body.welcome #card>details{grid-column:2;grid-row:6/span 2;align-self:start}
+ body.welcome #ver{grid-column:2}
+ body.welcome #card:has(details[open])>details{grid-row:1/span 7}
+}
 </style>
 </head>
 <body class="welcome">
@@ -92,6 +143,7 @@ body.welcome #menu{background:linear-gradient(#1d2433cc,#1d243366 55%,#1d243322)
 <div id="pad"><button data-k="l">Left</button><button data-k="u">Go</button><button data-k="r">Right</button><button data-k="d">Brake</button><button data-k="p">Punch</button></div>
 <canvas id="map" width="520" height="520" title="Tap to enlarge" aria-label="Route map"></canvas>
 <button id="mapx">Close map</button>
+<button id="turn" style="display:none">Rotate screen</button>
 <button id="snd">Sound on</button>
 <button id="night">Night</button>
 <button id="rain">Rain</button>
@@ -107,14 +159,18 @@ body.welcome #menu{background:linear-gradient(#1d2433cc,#1d243366 55%,#1d243322)
 <button id="more" aria-label="Menu">☰</button><div id="tools"></div><div id="ctx"></div>
 <div id="busted" role="alert"><b>You are arrested!</b><span id="why">Police are coming</span></div>
 <div id="menu"><div id="card">
-<p class="w">Welcome, Abhinav</p><p class="w" style="float:right;margin:0;padding:2px 10px;background:#1d2433;border-radius:8px">Version 2.0</p>
+<p class="w" id="hello">Welcome, Partner</p><p id="ver" class="w" style="margin:0;padding:2px 10px;background:#1d2433;border-radius:8px">Version 2.0</p>
 <h1 id="title">Parcel Panga: City Life</h1>
 <p class="w">Choose how you want to play. On a phone, use the on-screen buttons.</p>
 <p id="text"></p>
+<div id="stats" class="w"></div>
+<div id="mission" class="w"></div>
 <div id="options"><button id="free">Open world<small>Deliver parcels, visit your home, meet Ramu and explore the city.</small></button>
 <button id="go">Race<small>Four riders, one parcel. Grab it and reach the finish first.</small></button></div>
-<p class="w">Move with WASD or arrows. Space jumps in open world and punches in a race. E gets on or off, C changes camera.</p>
+<div id="quick" class="w"><button data-t="night">Night</button><button data-t="rain">Rain</button><button data-t="snd">Sound on</button><button id="full">Full screen</button></div>
+<details class="w"><summary>How to play</summary><p>Move with WASD, arrows or the on-screen buttons.</p><p>Space jumps in open world and punches in a race. E gets on or off, C changes camera, T is auto go, B opens the garage.</p><p>At home, stand by the bed to sleep and ask Ramu for food. Police warn you 5 times before an arrest.</p></details>
 </div></div>
+<script>try{const u=localStorage.getItem('panga-shot');if(u)document.getElementById('menu').style.setProperty('--shot','url('+u+')')}catch(e){}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), END=2200, TOUCH=matchMedia('(pointer:coarse)').matches;
@@ -1108,6 +1164,10 @@ for(const id of ['go','free'])$(id).addEventListener('click',()=>document.body.c
 if(TOUCH||matchMedia('(max-width:700px)').matches){
   document.body.classList.add('touch');$('sleep').style.display='none';
   $('ctx').append($('sleep'),$('cook'));$('tools').append($('nav'),$('view'),$('work'),$('night'),$('rain'),$('snd'));
+  $('turn').style.display='';$('tools').append($('turn'));
+  $('turn').onclick=async()=>{const to=innerWidth>innerHeight?'portrait':'landscape';
+    try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();await screen.orientation.lock(to)}catch(e){say('Turn your phone to rotate')}};
+  addEventListener('orientationchange',()=>setTimeout(resize,250));
   $('more').onclick=()=>$('tools').classList.toggle('open');
   $('tools').addEventListener('click',()=>$('tools').classList.remove('open'));
   R.setPixelRatio(Math.min(devicePixelRatio,1.5));resize();
@@ -1160,16 +1220,32 @@ function goTo(x,z){
 }
 // welcome background: screenshots taken from the game itself
 function shots(){
-  const c=document.createElement('canvas'),g=c.getContext('2d'),list=[];
-  const snap=()=>{c.width=R.domElement.width;c.height=R.domElement.height;g.fillStyle='#8fd0e8';g.fillRect(0,0,c.width,c.height);g.drawImage(R.domElement,0,0);list.push(c.toDataURL('image/jpeg',.82))};
-  const p=riders[0];
-  view=1;p.s=60;p.l=-2.8;draw(0);snap();view=0;
-  for(const [s,place_] of [[2250,HOME],[45,STATION]]){p.s=s-25;p.l=-2.8;draw(0);const eye=at(s-16,-1);
-    cam.position.set(eye.x,9,eye.z);cam.lookAt(place_.x,2.5,place_.z);R.render(scene,cam);snap()}
-  p.s=0;let i=0;const show=()=>$('menu').style.setProperty('--shot','url('+list[i++%list.length]+')');show();
-  setInterval(()=>{if(document.body.classList.contains('welcome'))show()},4000);
+  const c=document.createElement('canvas'),g=c.getContext('2d'),list=[],p=riders[0];
+  const snap=()=>{const k=Math.min(1,960/Math.max(R.domElement.width,R.domElement.height));c.width=R.domElement.width*k;c.height=R.domElement.height*k;
+    g.fillStyle='#8fd0e8';g.fillRect(0,0,c.width,c.height);g.drawImage(R.domElement,0,0,c.width,c.height);list.push(c.toDataURL('image/jpeg',.72))};
+  let i=0;const show=()=>$('menu').style.setProperty('--shot','url('+list[i++%list.length]+')');
+  const place_=(s,target)=>{p.s=s-25;p.l=-2.8;draw(0);const eye=at(s-16,-1);cam.position.set(eye.x,9,eye.z);cam.lookAt(target.x,2.5,target.z);R.render(scene,cam);snap()};
+  const jobs=[()=>{view=1;p.s=60;p.l=-2.8;draw(0);snap();view=0;show();try{localStorage.setItem('panga-shot',list[0])}catch(e){}},()=>place_(2250,HOME),()=>place_(45,STATION)];
+  const next=()=>{if(!jobs.length||!document.body.classList.contains('welcome'))return;
+    try{jobs.shift()();p.s=0;p.l=-4}catch(e){view=0}setTimeout(next,600)};
+  setTimeout(next,60);
+  setInterval(()=>{if(list.length>1&&document.body.classList.contains('welcome'))show()},4000);
 }
-reset();count=0;try{shots()}catch(e){view=0}reset();count=0;requestAnimationFrame(loop);
+reset();count=0;shots();
+{const h=new Date().getHours();$('hello').textContent='Good '+(h<12?'morning':h<17?'afternoon':'evening')+', Partner';
+  $('stats').innerHTML=[['Level',levelOf()],['Earned','₹'+work.cash],['Deliveries',work.done],['Day',day]].map(r=>'<div><b>'+r[1]+'</b>'+r[0]+'</div>').join('');
+  const done=pro.paid?3:Math.min(3,pro.today);
+  $('mission').innerHTML='Daily mission: 3 deliveries for ₹150 ('+done+'/3)<i><b style="width:'+done/3*100+'%"></b></i>';
+  $('full').onclick=()=>{const d=document;try{const r=d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen();r.catch(()=>{})}catch(e){}$('full').blur()};
+  if(!document.documentElement.requestFullscreen)$('full').style.display='none';
+  document.querySelectorAll('#quick button[data-t]').forEach(b=>b.onclick=()=>{const t=$(b.dataset.t);t.click();b.textContent=t.textContent;b.blur()})}
+requestAnimationFrame(loop);
+// shrink the welcome page to fit the screen, so it never needs scrolling
+function fitWelcome(){const c=$('card');c.style.zoom=1;if(!document.body.classList.contains('welcome'))return;
+  c.style.zoom=Math.min(1,($('menu').clientHeight-20)/c.offsetHeight)}
+addEventListener('resize',fitWelcome);document.querySelector('details').addEventListener('toggle',fitWelcome);
+for(const id of ['go','free'])$(id).addEventListener('click',fitWelcome);
+fitWelcome();document.fonts&&document.fonts.ready.then(fitWelcome);
 </script>
 </body>
 </html>
